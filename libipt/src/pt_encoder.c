@@ -723,7 +723,8 @@ int pt_enc_next(struct pt_encoder *encoder, const struct pt_packet *packet)
 
 	case ppt_trig:
 		errcode = pt_reserve(encoder,
-				     packet->payload.trig.icntv ?
+				     packet->payload.trig.icntv ||
+				     encoder->config.errata.cwf24 ?
 				     ptps_trig_icnt : ptps_trig);
 		if (errcode < 0)
 			return errcode;
@@ -735,7 +736,7 @@ int pt_enc_next(struct pt_encoder *encoder, const struct pt_packet *packet)
 			 (packet->payload.trig.mult << pt_pl_trig_mult_shr));
 		*pos++ = packet->payload.trig.trbv;
 
-		if (packet->payload.trig.icntv)
+		if (packet->payload.trig.icntv || encoder->config.errata.cwf24)
 			pos = pt_encode_int(pos, packet->payload.trig.icnt,
 					    pt_pl_trig_icnt_size);
 
