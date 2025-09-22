@@ -633,6 +633,13 @@ int pt_pkt_read_trig(struct pt_packet_trig *packet, const uint8_t *pos,
 		size = ptps_trig_icnt;
 	}
 
+	if (config->errata.cwf24) {
+		if (config->end < pos + ptps_trig_icnt)
+			return -pte_eos;
+
+		size = ptps_trig_icnt;
+	}
+
 	pos += pt_opcs_trig;
 
 	packet->ip = (pos[0] >> pt_pl_trig_ip_shr) & 0x01;

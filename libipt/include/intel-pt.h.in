@@ -383,6 +383,16 @@ struct pt_errata {
 	 */
 	uint32_t srf76:1;
 
+	/** CWF24: TRIG Packets May Contain ICNT Field When ICNTV Bit is Not Set
+	 *
+	 * When a Intel(R) Processor Trace (Intel(R) PT) trigger tracing TRIG
+	 * packet is generated following a trigger event, the TRIG packet will
+	 * include the additional twobyte instruction count (ICNT) field even
+	 * when the instruction count valid (ICNTV) bit (byte 1, bit 6) in the
+	 * TRIG packet is not set.
+	 */
+	uint32_t cwf24:1;
+
 	/* Reserve a few bytes for the future. */
 	uint32_t reserved[15];
 };
