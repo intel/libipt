@@ -953,7 +953,7 @@ static int pt_blk_proceed_one_insn(struct pt_block_decoder *decoder,
 
 		icnt = decoder->icnt + 1;
 		if (!icnt)
-			return -pte_overflow;
+			decoder->has_icnt = 0;
 
 		decoder->icnt = icnt;
 	}
@@ -2806,7 +2806,7 @@ static int pt_blk_proceed_no_event_cached(struct pt_block_decoder *decoder,
 		icnt = decoder->icnt;
 		nicnt = icnt + bce.ninsn;
 		if (nicnt < icnt)
-			return -pte_overflow;
+			decoder->has_icnt = 0;
 
 		decoder->icnt = nicnt;
 	}
