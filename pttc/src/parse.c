@@ -1282,6 +1282,7 @@ static int p_process_pt(struct parser *p, struct pt_encoder *e)
 	if (!pd)
 		return -err_internal;
 
+	memset(&packet, 0, sizeof(packet));
 	directive = pd->name;
 	payload = pd->payload;
 
@@ -1484,8 +1485,6 @@ static int p_process_pt(struct parser *p, struct pt_encoder *e)
 		packet.type = ppt_mnt;
 	} else if (strcmp(directive, "exstop") == 0) {
 		packet.type = ppt_exstop;
-		memset(&packet.payload.exstop, 0,
-		       sizeof(packet.payload.exstop));
 
 		if (strcmp(payload, "ip") == 0)
 			packet.payload.exstop.ip = 1;
@@ -1507,7 +1506,6 @@ static int p_process_pt(struct parser *p, struct pt_encoder *e)
 		char *token;
 
 		packet.type = ppt_pwre;
-		memset(&packet.payload.pwre, 0, sizeof(packet.payload.pwre));
 
 		token = strtok(payload, " , ");
 		errcode = parse_c_state(&packet.payload.pwre.state,
@@ -1531,7 +1529,6 @@ static int p_process_pt(struct parser *p, struct pt_encoder *e)
 		char *token;
 
 		packet.type = ppt_pwrx;
-		memset(&packet.payload.pwrx, 0, sizeof(packet.payload.pwrx));
 
 		token = strtok(payload, ":");
 		if (!token) {
@@ -1571,7 +1568,6 @@ static int p_process_pt(struct parser *p, struct pt_encoder *e)
 		char *token;
 
 		packet.type = ppt_ptw;
-		memset(&packet.payload.ptw, 0, sizeof(packet.payload.ptw));
 
 		token = strtok(payload, ":");
 		if (!token) {
