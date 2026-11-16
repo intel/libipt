@@ -1584,7 +1584,7 @@ static int pt_blk_proceed_to_trig(struct pt_block_decoder *decoder,
 	/* With tracing disabled, the TRIG IP must already be precise. */
 	if (!decoder->enabled) {
 		/* The event decoder must have guaranteed that. */
-		if (!ev->variant.trig.icnt)
+		if (ev->variant.trig.icnt)
 			return -pte_internal;
 
 		return 1;
