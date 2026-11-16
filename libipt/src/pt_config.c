@@ -157,6 +157,10 @@ int pt_cpu_errata(struct pt_errata *errata, const struct pt_cpu *cpu)
 		switch (cpu->model) {
 		case 0x01:
 		case 0x03:
+		case 0x06:
+		case 0x07:
+		case 0x09:
+		case 0x0a:
 			errata->bdm70 = 1;
 			errata->skd022 = 1;
 			return 0;
