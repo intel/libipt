@@ -84,7 +84,7 @@ int foo(const struct pt_config *config) {
 
 	decoder = pt_insn_alloc_decoder(config);
 	if (!decoder)
-		return pte_nomem;
+		return -pte_nomem;
 
 	errcode = bar(decoder);
 

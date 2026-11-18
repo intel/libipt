@@ -82,7 +82,7 @@ success or NULL in case of an error.
 
     decoder = pt_blk_alloc_decoder(config);
     if (!decoder)
-        return pte_nomem;
+        return -pte_nomem;
 
     errcode = decode(decoder);
 
