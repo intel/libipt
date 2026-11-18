@@ -225,7 +225,7 @@ static int pt_encode_ip(struct pt_encoder *encoder, enum pt_opcode op,
 	int size, errcode;
 
 	if (!encoder || !packet)
-		return pte_internal;
+		return -pte_internal;
 
 	size = pt_ipc_size(packet->ipc);
 	if (size < 0)

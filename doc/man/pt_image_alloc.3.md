@@ -83,7 +83,7 @@ int foo(const char *name) {
 
 	image = pt_image_alloc(name);
 	if (!image)
-		return pte_nomem;
+		return -pte_nomem;
 
 	errcode = bar(image);
 

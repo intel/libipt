@@ -88,7 +88,7 @@ int foo(const char *name) {
 
     image = pt_iscache_alloc(name);
     if (!iscache)
-        return pte_nomem;
+        return -pte_nomem;
 
     errcode = bar(iscache);
 
