@@ -117,7 +117,6 @@ int pt_cpu_errata(struct pt_errata *errata, const struct pt_cpu *cpu)
 		case 0xd5:
 			errata->bdm70 = 1;
 			errata->skd022 = 1;
-			errata->apl11 = 1;
 			return 0;
 
 		case 0x5c:
@@ -127,16 +126,17 @@ int pt_cpu_errata(struct pt_errata *errata, const struct pt_cpu *cpu)
 			return 0;
 
 		case 0x7a:
+			errata->apl11 = 1;
+			return 0;
+
 		case 0x86:
 		case 0x96:
 		case 0x9c:
 		case 0xb6:
-			errata->apl11 = 1;
 			return 0;
 
 		case 0xaf:
 		case 0xdd:
-			errata->apl11 = 1;
 			errata->srf77 = 1;
 			errata->srf76 = 1;
 			return 0;
@@ -149,7 +149,6 @@ int pt_cpu_errata(struct pt_errata *errata, const struct pt_cpu *cpu)
 		case 0x03:
 			errata->bdm70 = 1;
 			errata->skd022 = 1;
-			errata->apl11 = 1;
 			return 0;
 		}
 		break;
