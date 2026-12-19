@@ -108,7 +108,10 @@ enum pt_bcache_qualifier {
 	 *   - near direct jumps that are too far away to be handled with a
 	 *     block cache entry as they would overflow the displacement field.
 	 */
-	ptbq_decode
+	ptbq_decode,
+
+	/* Like ptbq_cond, with the instruction size and branch displacement. */
+	ptbq_cond_cached
 };
 
 /* A block cache entry.
@@ -126,9 +129,12 @@ enum pt_bcache_qualifier {
 struct pt_bcache_entry {
 	/* The displacement to the next decision point in bytes.
 	 *
-	 * This is zero if we are at a decision point except for ptbq_again
-	 * where it gives the displacement to the next block cache entry to be
-	 * used.
+	 * For ptbq_cond_cached, the low byte holds the unsigned distance to
+	 * the branch.  The high byte holds the signed branch displacement
+	 * relative to the IP following the branch.
+	 *
+	 * For ptbq_again, this gives the displacement to the next cache
+	 * entry.  For other qualifiers, this is zero at a decision point.
 	 */
 	int32_t displacement:16;
 
@@ -177,6 +183,39 @@ static inline enum pt_bcache_qualifier
 pt_bce_qualifier(struct pt_bcache_entry bce)
 {
 	return (enum pt_bcache_qualifier) bce.qualifier;
+}
+
+/* Get the displacement to apply to the entry's IP. */
+static inline int32_t pt_bce_displacement(struct pt_bcache_entry bce)
+{
+	if (pt_bce_qualifier(bce) == ptbq_cond_cached)
+		return (uint8_t) bce.displacement;
+
+	return bce.displacement;
+}
+
+/* Mask off the distance before dividing to avoid rounding negative
+ * branch displacements towards zero.
+ */
+static inline int32_t pt_bce_branch_disp(struct pt_bcache_entry bce)
+{
+	return (bce.displacement & ~0xff) / 256;
+}
+
+/* Cache the branch displacement @rel if it fits alongside @disp.  Extending
+ * an entry backwards may require all 16 bits for @disp.
+ */
+static inline void pt_bce_set_cond(struct pt_bcache_entry *bce, int64_t disp,
+				   int64_t rel)
+{
+	if (bce->isize && (disp >= 0) && (disp <= UINT8_MAX) &&
+	    (rel >= INT8_MIN) && (rel <= INT8_MAX)) {
+		bce->qualifier = ptbq_cond_cached;
+		bce->displacement = (int32_t) (rel * 256 + disp);
+	} else {
+		bce->qualifier = ptbq_cond;
+		bce->displacement = (int32_t) disp;
+	}
 }
 
 /* Check if a block cache entry is valid. */

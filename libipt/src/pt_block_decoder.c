@@ -2445,7 +2445,8 @@ pt_blk_proceed_no_event_fill_cache(struct pt_block_decoder *decoder,
 			break;
 
 		case ptic_cond_jump:
-			bce.qualifier = ptbq_cond;
+			pt_bce_set_cond(&bce, 0,
+					iext.variant.branch.displacement);
 			break;
 
 		case ptic_far_call:
@@ -2456,15 +2457,14 @@ pt_blk_proceed_no_event_fill_cache(struct pt_block_decoder *decoder,
 			break;
 		}
 
-		/* If the block was truncated, we have to decode its last
-		 * instruction each time.
-		 *
-		 * We could have skipped the above switch and size assignment in
-		 * this case but this is already a slow and hopefully infrequent
-		 * path.
+		/* A truncated instruction needs decoding on every hit.
+		 * Discard any branch displacement so ptbq_decode points
+		 * at the instruction itself.
 		 */
-		if (block->truncated)
+		if (block->truncated) {
+			bce.displacement = 0;
 			bce.qualifier = ptbq_decode;
+		}
 
 		status = pt_bcache_add(bcache, ioff, bce);
 		if (status < 0)
@@ -2609,7 +2609,7 @@ pt_blk_proceed_no_event_fill_cache(struct pt_block_decoder *decoder,
 		return -pte_internal;
 
 	/* The decision point IP and the displacement from @insn.ip. */
-	dip = nip + (uint64_t) (int64_t) bce.displacement;
+	dip = nip + (uint64_t) pt_bce_displacement(bce);
 	disp = (int64_t) (dip - insn.ip);
 
 	/* We may have switched sections if the section was split.  See
@@ -2629,14 +2629,17 @@ pt_blk_proceed_no_event_fill_cache(struct pt_block_decoder *decoder,
 	 * @bce.displacement.
 	 */
 	bce.ninsn += 1;
-	bce.displacement = (int32_t) disp;
+	if (pt_bce_qualifier(bce) == ptbq_cond_cached)
+		pt_bce_set_cond(&bce, disp, pt_bce_branch_disp(bce));
+	else
+		bce.displacement = (int32_t) disp;
 
 	/* If none of them overflowed, we're done.
 	 *
 	 * If one or both overflowed, let's try to insert a trampoline, i.e. we
 	 * try to reach @dip via a ptbq_again entry to @nip.
 	 */
-	if (!bce.ninsn || ((int64_t) bce.displacement != disp))
+	if (!bce.ninsn || (pt_bce_displacement(bce) != disp))
 		return pt_blk_add_trampoline(bcache, ioff, noff, insn.mode);
 
 	/* We're done.  Add the cache entry.
@@ -2781,7 +2784,7 @@ static int pt_blk_proceed_no_event_cached(struct pt_block_decoder *decoder,
 	 *
 	 * Switch to the slow path until we reach the end of this section.
 	 */
-	nip = decoder->ip + (uint64_t) (int64_t) bce.displacement;
+	nip = decoder->ip + (uint64_t) pt_bce_displacement(bce);
 	if (!pt_blk_is_in_section(msec, nip))
 		return pt_blk_proceed_no_event_uncached(decoder, block);
 
@@ -2842,28 +2845,18 @@ static int pt_blk_proceed_no_event_cached(struct pt_block_decoder *decoder,
 		return pt_blk_proceed_no_event_cached(decoder, block, bcache,
 						      msec);
 
+	case ptbq_cond_cached:
 	case ptbq_cond:
 		/* We're at a conditional branch. */
 		block->iclass = ptic_cond_jump;
 
-		/* Let's first check whether we know the size of the
-		 * instruction.  If we do, we might get away without decoding
-		 * the instruction.
-		 *
-		 * If we don't know the size we might as well do the full decode
-		 * and proceed-with-trace flow we do for ptbq_decode.
+		/* If we know the size, only taken branches need a displacement.
+		 * Otherwise, leave the TNT bit for ptbq_decode.
 		 */
 		if (bce.isize) {
 			uint64_t ip;
 			int tnt;
 
-			/* If the branch is not taken, we don't need to decode
-			 * the instruction at @decoder->ip.
-			 *
-			 * If it is taken, we have to implement everything here.
-			 * We can't use the normal decode and proceed-with-trace
-			 * flow since we already consumed the TNT bit.
-			 */
 			ip = decoder->ip;
 			tnt = pt_blk_cond_branch(decoder);
 			if (tnt != 0) {
@@ -2873,6 +2866,19 @@ static int pt_blk_proceed_no_event_cached(struct pt_block_decoder *decoder,
 				if (tnt < 0)
 					return tnt;
 
+				/* A section split may have truncated the
+				 * branch since we cached its displacement.
+				 */
+				if (pt_bce_qualifier(bce) == ptbq_cond_cached &&
+				    bce.isize <= pt_msec_end(msec) - ip) {
+					decoder->ip = ip + bce.isize +
+					    (uint64_t) pt_bce_branch_disp(bce);
+					return 0;
+				}
+
+				/* We already consumed the TNT bit.  Decode
+				 * only to recover the branch displacement.
+				 */
 				memset(&iext, 0, sizeof(iext));
 				memset(&insn, 0, sizeof(insn));
 
